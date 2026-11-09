@@ -5,6 +5,13 @@ from numpy import concatenate as sumarr
 from sage.matrix.special import ith_to_zero_rotation_matrix as rotate
 import csv
 
+import os 
+if "winding_moves.sage.py" in os.listdir():
+    if "wm.py" in os.listdir():
+        os.remove("wm.py")
+    os.rename("winding_moves.sage.py", "wm.py")
+import wm
+
 """
 Computes the flow polytope \\mathcal{F}_G(a) for a 
 directed graph G and a nonegative integer vector a.
@@ -36,14 +43,11 @@ def weighted_flow_polytope(digraph, weight, edges=None, ends=None, backend=None)
 
     return Polyhedron(ieqs=ineqs, eqns=eqs, backend=backend)
 
-def reduce_dim(pol):
-    pass
-
 """
 Performs 2D rotations on a given polytope to reduce 
 its ambient space to the dimension of the polytope itself.
 """
-def ambient_reduction(pol, nonneg=False, basis=False, symb=False):
+def ambient_reduction(pol, nonneg=False, basis=False, symb=False, rots=False):
     amb = pol.ambient_dim()
     dim = pol.dim()
 
@@ -68,6 +72,7 @@ def ambient_reduction(pol, nonneg=False, basis=False, symb=False):
         base_verts = [vector([0]*(i) + [1] + [0]*(dim-1-i)) for i in range(amb)]
 
     # Rotations
+    all_rotations = []
     for i in range(dim):
         for j in range(amb-1, i, -1):
             vert = simp_verts[i+1]
@@ -76,6 +81,8 @@ def ambient_reduction(pol, nonneg=False, basis=False, symb=False):
             all_verts = [rot*v for v in all_verts]
             if basis:
                 base_verts = [rot*v for v in base_verts]
+            if rots:
+                all_rotations.append(rot)
 
     # Reductions
     all_verts = [v[:dim] for v in all_verts]
@@ -99,6 +106,8 @@ def ambient_reduction(pol, nonneg=False, basis=False, symb=False):
         ret = ret + [base_verts]
     if symb:
         ret = ret + [all_verts]
+    if rots:
+        ret = ret + [all_rotations]
     return ret
 
 
@@ -297,9 +306,8 @@ def draw_sink_flow_meander(M, L1, L2):
 
 """
 Computes the covolume of a flow meander polytope associated with two compositions. 
-This method is based on a polytope basis conjecture that is not proven as of 23/10/2026.
 """
-def covolume(L1, L2):
+def covolume(L1, L2, root=True):
     verts = []
     mdr = meander(L1, L2)
     n = mdr.order()
@@ -327,9 +335,13 @@ def covolume(L1, L2):
     V = matrix(verts)
     V_T = column_matrix(verts)
     G = V * V_T
-    return(sqrt(det(G)))
+    cov = det(G)
+    return(sqrt(det(G))^(1+int(not root)))
 
-
+"""
+Compiles data about a meander and the associated flow polytope in a Python dictionary.
+This method is deprecated since we are not using sink flow meanders - use fm_datadict instead.
+"""
 def data_dictionary(L1, L2, vec):
     data = dict()
     M = meander(L1, L2)
@@ -371,35 +383,48 @@ def data_dictionary(L1, L2, vec):
 
     return data
 
-params = ["No.", "top_comp", "bottom_comp", "num_pieces", "cycles", "paths", "points", "index",
-        "fm_dimension", "fm_volume", "fm_nvolume", "fm_ehrhart", "fm_fvector", 
-        "sfm_dimension", "sfm_volume", "sfm_nvolume", "sfm_ehrhart", "sfm_fvector"]
+"""
+Compiles data about a meander and the associated flow polytope in a Python dictionary.
+"""
+def fm_datadict(L1, L2, vec):
+    data = dict()
+    M = meander(L1, L2)
+    F = flow_meander(L1, L2)
+    S = sink_flow_meander(L1, L2)
+    data["top_comp"] = "|".join([str(c) for c in L1])
+    data["bottom_comp"] = "|".join([str(c) for c in L2])
+    pieces = connected_components_subgraphs(M)
+    data["num_pieces"] = len(pieces)
+    data["cycles"] = 0
+    data["paths"] = 0
+    data["points"] = 0
+    for pc in pieces:
+        if pc.order() == 1:
+            data["points"] += 1
+        elif pc.is_cycle():
+            data["cycles"] += 1
+        else:
+            data["paths"] += 1
+    data["index"] = 2*data["cycles"] + data["paths"] + data["points"]
+    data["signature"] = wm.signature(L1, L2)
 
-curr_params = ["sfm_dimension", "sfm_volume", "sfm_nvolume", "sfm_ehrhart", "sfm_fvector"]
+    if len(vec) == sum(L1):
+        vec = vec[:-1]
+    FP = weighted_flow_polytope(F, vec)
+    fpoly = FP.ehrhart_polynomial()
+    data["dimension"] = fpoly.degree()
+    data["covolume"] = covolume(L1, L2)
+    data["rel_volume"] = fpoly.lc()
+    data["rel_nvolume"] = data["rel_volume"]*factorial(data["dimension"])
+    data["volume"] = data["rel_volume"] * data["covolume"]
+    data["nvolume"] = data["volume"]*factorial(data["dimension"])
+    data["latpts"] = fpoly(1)
+    data["ehrhart"] = str(fpoly)
+    data["fvector"] = FP.f_vector()
 
-bound = 11
+    return data
 
-for n in range(5, bound):
-    comp1 = [n-3,1,1,1]
-    comp2 = [n]
-    print(n, covolume(comp1, comp2))
+# d = fm_datadict([2,4], [1,2,3], (1,0,0,0,0))
+# for k in d.keys():
+#     print(k, '->', d[k])
 
-# bound = 8
-# bar = 1
-# for n in range(2, bound+1):
-#     comps = list(Compositions(n))
-#     vec = tuple([1] + [0]*(n-2))
-#     for i in range(len(comps)):
-#         for j in range(i):
-#             comp1 = list(comps[i])
-#             comp2 = list(comps[j])
-#             mdr = meander(comp1, comp2)
-#             edges = mdr.size()
-#             fmdr = flow_meander(comp1, comp2)
-#             fpol = weighted_flow_polytope(fmdr, vec)
-#             dim = fpol.dim()
-#             if edges != dim:
-#                 print('|'.join([str[c] for c in comp1]), '|'.join([str[c] for c in comp2]), edges, dim, sep='\t')
-#             if bar % 500 == 0:
-#                 print(bar)
-#             bar += 1

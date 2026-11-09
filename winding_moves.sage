@@ -190,18 +190,20 @@ that we do not supply a signature, but return it.
 It might be better to split every move into its own
 method, to be reused by both methods. 
 """
-def signature(c, d, elimcomp=False):
+def signature(cc, dd, elimcomp=False):
+    c = [el for el in cc]
+    d = [el for el in dd]
     moves = []
     elim_comps = []
     while c:
-        if c[0] > d[0]:
+        if c[0] < d[0]:
             c,d = flip_down(c,d)
             moves.append('F')
 
         elif c[0] == d[0]:
             c,d,e = component_elim_down(c,d)
             elim_comps.append(e)
-            moves.append('C')
+            moves.append('C' + str(e))
 
         elif c[0] == d[0]*2:
             c,d = block_elim_down(c,d)
@@ -230,7 +232,3 @@ def is_frobenius(c,d):
 def index(c,d):
     moves, elim_comps = signature(c,d)
     return sum(elim_comps)
-
-sgn = "PFRBFBFBC1"
-print(winding_up(sgn))
-
