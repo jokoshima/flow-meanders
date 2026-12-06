@@ -119,8 +119,8 @@ def get_matches(csvfpath, param1, param2):
                 print(row["top_comp"], "//", row["bottom_comp"], "\n", param1, row[param1], "\n", param2, row[param2], "\n", file=out)
     out.close()
 
-makecsv_ncomps(2,16,tuple([1] + [0]*15))
-makecsv_onescomps(2,16,tuple([1] + [0]*15))
+makecsv_ncomps(2,12,tuple([1] + [0]*11))
+makecsv_onescomps(2,12,tuple([1] + [0]*11))
 # makecsv_ncomps(2,12,(1,0,0,0,0,0,0,0,0,0,0,0))
 # makecsv_onescomps(2,12,(1,0,0,0,0,0,0,0,0,0,0,0))
 # compare = ["fm_volume", "fm_nvolume", "fm_latpts", "sfm_volume", "sfm_nvolume", "sfm_latpts"]

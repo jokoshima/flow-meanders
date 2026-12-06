@@ -232,3 +232,10 @@ def is_frobenius(c,d):
 def index(c,d):
     moves, elim_comps = signature(c,d)
     return sum(elim_comps)
+
+# for n in range(5,21):
+#     comp1 = [n-3,1,1,1]
+#     comp2 = [n]
+#     sgn = signature(comp1, comp2)
+#     sgn = ','.join([sgn[i] + " "*int(sgn[i] != 'C' and not sgn[i].isnumeric()) for i in range(len(sgn))])
+#     print(n, '->', sgn)

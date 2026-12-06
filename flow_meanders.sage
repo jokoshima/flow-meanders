@@ -424,7 +424,13 @@ def fm_datadict(L1, L2, vec):
 
     return data
 
-# d = fm_datadict([2,4], [1,2,3], (1,0,0,0,0))
-# for k in d.keys():
-#     print(k, '->', d[k])
+comp1 = [4,2]
+comp2 = [2,4]
+comp1, comp2 = wm.block_elim_up(comp1, comp2)
+print(comp1, comp2)
+e1 = tuple([1] + [0]*(sum(comp1)-1))
+fmdr = flow_meander(comp1, comp2)
+fmpoly = weighted_flow_polytope(fmdr, e1)
+ehr = fmpoly.ehrhart_polynomial()
+print(ehr(1))
 
