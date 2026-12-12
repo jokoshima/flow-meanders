@@ -7,6 +7,14 @@ _sage_const_0 = Integer(0); _sage_const_1 = Integer(1); _sage_const_2 = Integer(
 ### "Meander Graphs and Frobenius Seaweed Lie Algebras II" by
 ### Coll, Hyatt, Magnant and Wang, referred to as CHMW here.
 
+### The first iteration of the winding move methods altered the
+### composition arrays in place. Currently, the methods assign
+### new arrays to be returned, but they are not duplicates - 
+### oftentimes, they reference a slice of the original array. 
+### If referencing problems persist, make deep copies of the 
+### input arrays in ALL methods as follows:
+### cc = [el for el in c]; dd = [el for el in d].
+
 def flip_down(c, d):
     if c[_sage_const_0 ] < d[_sage_const_0 ]:
         return (d,c)
@@ -17,65 +25,83 @@ def flip_down(c, d):
 def component_elim_down(c, d):
     if c[_sage_const_0 ] == d[_sage_const_0 ]:
         elimcomp = c[_sage_const_0 ]
-        c = c[_sage_const_1 :]
-        d = d[_sage_const_1 :]
-        return (c,d,elimcomp)
+        cc = c[_sage_const_1 :]
+        dd = d[_sage_const_1 :]
+        return (cc,dd,elimcomp)
     else:
         print("Error occured in a component elimination move on compositions", c, "and", d)
         return ("ERROR", "ERROR")
 
 def block_elim_down(c, d):
     if c[_sage_const_0 ] == d[_sage_const_0 ]*_sage_const_2 :
-        c[_sage_const_0 ] = d[_sage_const_0 ]
-        d = d[_sage_const_1 :]
-        return (c,d)
+        cc = [d[_sage_const_0 ]] + c[_sage_const_1 :]
+        dd = d[_sage_const_1 :]
+        return (cc,dd)
     else:
         print("Error occured in a block elimination move on compositions", c, "and", d)
         return ("ERROR", "ERROR")
 
 def rot_contraction_down(c, d):
     if d[_sage_const_0 ] < c[_sage_const_0 ] and c[_sage_const_0 ] < d[_sage_const_0 ]*_sage_const_2 :
-        temp = c[_sage_const_0 ]
-        c[_sage_const_0 ] = d[_sage_const_0 ]
-        d[_sage_const_0 ] = _sage_const_2 *d[_sage_const_0 ]-temp
-        return (c,d)
+        cc = [el for el in c]
+        dd = [el for el in d]
+        cc[_sage_const_0 ] = d[_sage_const_0 ]
+        dd[_sage_const_0 ] = _sage_const_2 *d[_sage_const_0 ] - c[_sage_const_0 ]
+        return (cc,dd)
     else:
         print("Error occured in a rotational contraction move on compositions", c, "and", d)
         return ("ERROR", "ERROR")
 
 def pure_contraction_down(c, d):
     if c[_sage_const_0 ] > d[_sage_const_0 ]*_sage_const_2 :
-        c = [c[_sage_const_0 ] - (_sage_const_2 *d[_sage_const_0 ])] + c
-        c[_sage_const_1 ] = d[_sage_const_0 ]
-        d = d[_sage_const_1 :]
-        return (c,d)
+        cc = [c[_sage_const_0 ] - (_sage_const_2 *d[_sage_const_0 ])] + c
+        cc[_sage_const_1 ] = d[_sage_const_0 ]
+        dd = d[_sage_const_1 :]
+        return (cc,dd)
     else:
         print("Error occured in a pure contraction move on compositions", c, "and", d)
         return ("ERROR", "ERROR")
 
 def flip_up(c, d):
-    return (d,c)
+    if c[_sage_const_0 ] > d[_sage_const_0 ]: 
+        return (d,c)
+    else:
+        print("Error occured in a flip move on compositions", c, "and", d)
+        return ("ERROR", "ERROR")
 
 def component_elim_up(c, d, e):
     return ([e] + c, [e] + d)
 
 def block_elim_up(c, d):
-    d = [c[_sage_const_0 ]] + d
-    c[_sage_const_0 ] *= _sage_const_2 
-    return (c,d)
+    if len(c) >= _sage_const_1 :
+        dd = [c[_sage_const_0 ]] + d
+        cc = [el for el in c]
+        cc[_sage_const_0 ] *= _sage_const_2 
+        return (cc,dd)
+    else:
+        print("Error occured in a block elimination move on compositions", c, "and", d)
+        return ("ERROR", "ERROR")
 
 def rot_contraction_up(c, d):
-    temp = c[_sage_const_0 ]
-    c[_sage_const_0 ] = _sage_const_2 *temp-d[_sage_const_0 ]
-    d[_sage_const_0 ] = temp
-    return (c,d)
+    if c[_sage_const_0 ] > d[_sage_const_0 ]:
+        cc = [el for el in c]
+        dd = [el for el in d]
+        cc[_sage_const_0 ] = _sage_const_2 *c[_sage_const_0 ]-d[_sage_const_0 ]
+        dd[_sage_const_0 ] = c[_sage_const_0 ]
+        return (cc,dd)
+    else:
+        print("Error occured in a rotational contraction move on compositions", c, "and", d)
+        return ("ERROR", "ERROR")
 
 def pure_contraction_up(c, d):
-    temp = c[_sage_const_1 ]
-    c[_sage_const_1 ] = c[_sage_const_0 ] + _sage_const_2 *temp
-    c = c[_sage_const_1 :]
-    d = [temp] + d
-    return (c,d)
+    if len(c) >= _sage_const_2 :
+        cc = c[_sage_const_1 :]
+        cc[_sage_const_0 ] = c[_sage_const_0 ] + _sage_const_2 *c[_sage_const_1 ]
+        dd = [c[_sage_const_1 ]] + d
+        return (cc,dd)
+    else:
+        print("Error occured in a pure contraction move on compositions", c, "and", d)
+        return ("ERROR", "ERROR")
 
 """
 Given a pair of compositions and a set of winding down moves,

@@ -256,7 +256,7 @@ def draw_flow_meander(M, L1, L2):
 
     for e in fm:
         p = [[(e[0],0), ((e[1]+e[0])/2,(e[1]-e[0])*curves[e[2]]), (e[1]+heads[e[2]][0], 0+heads[e[2]][1])]]
-        plots.append(sage.plot.plot.plot(arrow2d(path=p, color=(0,0,0), axes=False)))
+        plots.append(sage.plot.plot.plot(arrow2d(path=p, color=(0,0,0), axes=False, arrowsize=1)))
 
     for v in range(n):
         plots.append(sage.plot.plot.plot(circle((v+1, 0), vsize, fill=True, rgbcolor=(0,0,0), axes=False)))
@@ -337,6 +337,40 @@ def covolume(L1, L2, root=True):
     G = V * V_T
     cov = det(G)
     return(sqrt(det(G))^(1+int(not root)))
+
+"""
+Returns the number of integer lattice points 
+contained in the flow meander polytope defined
+by the compositions L1, L2 and capacity vector vec.
+"""
+def latpts(L1, L2, vec=False):
+    if not vec:
+        vec = tuple([1] + [0]*(sum(L1)-2))
+    fmdr = flow_meander(L1, L2)
+    fpol = weighted_flow_polytope(fmdr, vec)
+    ehr = fpol.ehrhart_polynomial()
+    return ehr(1)
+
+def induced_paths_BU(L1, L2):
+    blk = L1[0]
+    hf = blk // 2
+    C1, C2 = wm.block_elim_up(L1, L2)
+    new_mdr = flow_meander(C1, C2)
+
+    # Removing new bottom block
+    for i in range(hf):
+        new_mdr.delete_edge((i+1, blk-i, 'B'))
+    
+    # Removing some edges from top block
+    end_verts = []
+    for e in new_mdr.edges():
+        if e[0] > blk and e[1] <= blk+hf and e[2] == 'B':
+            end_verts.append(e[1])
+    for i in range(hf, blk):
+        if 2*blk-i not in end_verts:
+            new_mdr.delete_edge((i+1, 2*blk-i, 'T'))
+    
+    return new_mdr
 
 """
 Compiles data about a meander and the associated flow polytope in a Python dictionary.
@@ -424,13 +458,30 @@ def fm_datadict(L1, L2, vec):
 
     return data
 
-comp1 = [4,2]
-comp2 = [2,4]
-comp1, comp2 = wm.block_elim_up(comp1, comp2)
-print(comp1, comp2)
-e1 = tuple([1] + [0]*(sum(comp1)-1))
-fmdr = flow_meander(comp1, comp2)
-fmpoly = weighted_flow_polytope(fmdr, e1)
-ehr = fmpoly.ehrhart_polynomial()
-print(ehr(1))
+# comp1 = [4,2]
+# comp2 = [2,4]
+# vec = tuple([1] + [0]*(sum(comp1)-2))
+# new_vec = tuple([1] + [0]*(sum(comp1)-2+comp1[0]))
+# mdr = flow_meander(comp1, comp2)
+# new_mdr = induced_paths_BU(comp1, comp2)
+# pol = weighted_flow_polytope(mdr, vec)
+# new_pol = weighted_flow_polytope(new_mdr, new_vec)
+# ehr = pol.ehrhart_polynomial()
+# new_ehr = new_pol.ehrhart_polynomial()
+# print(ehr(1), new_ehr(1))
+
+comp1 = [6,1]
+comp2 = [2,2,3]
+
+mdr = flow_meander(comp1, comp2)
+draw_flow_meander(mdr, comp1, comp2)
+comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
+mdrR = flow_meander(comp1, comp2)
+draw_flow_meander(mdrR, comp1, comp2)
+
+# print(latpts(comp1, comp2))
+# comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
+# print(latpts(comp1, comp2))
+
+
 
