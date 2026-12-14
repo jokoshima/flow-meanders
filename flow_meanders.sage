@@ -364,6 +364,19 @@ def rnvolume(L1, L2, vec=False):
     ehr = fpol.ehrhart_polynomial()
     return ehr.lc() * factorial(ehr.degree())
 
+"""
+Works the same as running latpts and rnvolume back-to-back.
+Written for optimization, since we only generate the polytope once.
+Temporary - can be deleted after generating the needed datasets.
+"""
+def latpts_and_rnvolume(L1, L2, vec=False):
+    if not vec:
+        vec = tuple([1] + [0]*(sum(L1)-2))
+    fmdr = flow_meander(L1, L2)
+    fpol = weighted_flow_polytope(fmdr, vec)
+    ehr = fpol.ehrhart_polynomial()
+    return [ehr(1), ehr.lc() * factorial(ehr.degree())]
+
 def induced_paths_BU(L1, L2):
     blk = L1[0]
     hf = blk // 2
@@ -483,8 +496,19 @@ def fm_datadict(L1, L2, vec):
 # new_ehr = new_pol.ehrhart_polynomial()
 # print(ehr(1), new_ehr(1))
 
-comp1 = [8]
-comp2 = [4,2,2]
+from datetime import datetime
+
+comp1 = [22]
+comp2 = [10,3,4,5]
+vec = tuple([1] + [0]*20)
+
+print(datetime.now())
+print("Lattice points:", latpts(comp1, comp2, vec))
+print(datetime.now())
+print("Relative normalized volume:", rnvolume(comp1, comp2, vec))
+print(datetime.now())
+print("Covolume:", covolume(comp1, comp2, root=False))
+print(datetime.now())
 
 # mdr = flow_meander(comp1, comp2)
 # draw_flow_meander(mdr, comp1, comp2)
@@ -492,6 +516,6 @@ comp2 = [4,2,2]
 # mdrR = flow_meander(comp1, comp2)
 # draw_flow_meander(mdrR, comp1, comp2)
 
-print(comp1, comp2, latpts(comp1, comp2))
-comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
-print(comp1, comp2, latpts(comp1, comp2))
+# print(comp1, comp2, latpts(comp1, comp2))
+# comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
+# print(comp1, comp2, latpts(comp1, comp2))
