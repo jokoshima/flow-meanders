@@ -119,10 +119,68 @@ def get_matches(csvfpath, param1, param2):
                 print(row["top_comp"], "//", row["bottom_comp"], "\n", param1, row[param1], "\n", param2, row[param2], "\n", file=out)
     out.close()
 
-makecsv_ncomps(2,12,tuple([1] + [0]*11))
-makecsv_onescomps(2,12,tuple([1] + [0]*11))
-# makecsv_ncomps(2,12,(1,0,0,0,0,0,0,0,0,0,0,0))
-# makecsv_onescomps(2,12,(1,0,0,0,0,0,0,0,0,0,0,0))
-# compare = ["fm_volume", "fm_nvolume", "fm_latpts", "sfm_volume", "sfm_nvolume", "sfm_latpts"]
-# for param in compare:
-#     get_matches("All_Composition_Pairs_with_Weight_2-8.csv", "index", param)
+"""
+Returns all possible values of some param over 
+all meander with compositions of weight n.
+vec=False sets (1,0,...,0) as capacity vector. 
+verbose=True returns all composition pairs that
+result in a given value in the scope.
+Modes: 
+    all: every composition pair
+    ones: every composition over (1^n)
+    n: every composition over (n)
+"""
+def get_param_scope(param, n, vec=False, mode="all", verbose=False, progbar=1000):
+    counter = 0
+    pairs = []
+    comps = [list(c) for c in Compositions(n)]
+    if mode == "all":
+        pairs = list(Combinations(comps, 2)) + [[comp, comp] for comp in comps]
+    elif mode == "ones":
+        pairs = [[comp, [1]*n] for comp in comps]
+    elif mode == "n":
+        pairs = [[comp, [n]] for comp in comps]
+    total_pairs = len(pairs)
+
+    scope = dict()
+    for pair in pairs:
+        res = 0
+        if param == "latpts":
+            res = fm.latpts(pair[0], pair[1], vec)
+        elif param == "rnvolume":
+            res = fm.rnvolume(pair[0], pair[1], vec)
+        elif param == "covolume":
+            res = fm.covolume(pair[0], pair[1], root=False)
+        else:
+            if not vec:
+                vec = tuple([1] + [0]*(sum(L1)-2))
+            data = fm_datadict(pair[0], pair[1], vec)
+            res = data[param]
+
+        if res not in scope.keys():
+            scope[res] = []
+        scope[res].append(pair)
+
+        counter += 1
+        if counter % progbar == 0:
+            print(counter, '/', total_pairs, "done")
+
+    if not verbose:
+        return sorted(list(scope.keys()))
+    return scope
+
+def get_param_scopes(param, low, high, vecs, mode="all", verbose=False, progbar=1000):
+    scopes = {i:[] for i in range(low, high+1)}
+    for n in range(low, high+1):
+        scopes[n] = get_param_scope(param, n, vecs, mode, verbose, progbar)
+    return scopes
+
+for param in ["latpts", "rnvolume", "covolume"]:
+    scope = get_param_scope(param, 6, verbose=True)
+    keys = list(scope.keys())
+    keys.sort()
+    print(param, keys)
+# for k in keys:
+#     print(k)
+#     print(*scope[k], sep="\n")
+#     print()

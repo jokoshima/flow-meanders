@@ -305,7 +305,12 @@ def draw_sink_flow_meander(M, L1, L2):
     plot.clear()
 
 """
-Computes the covolume of a flow meander polytope associated with two compositions. 
+Computes the covolume of a flow meander 
+polytope associated with two compositions. 
+root=True returns the covolume as it is, 
+root=False returns the square of the covolume.
+Note: This method is built around the 
+capacity vector being e_1.
 """
 def covolume(L1, L2, root=True):
     verts = []
@@ -350,6 +355,14 @@ def latpts(L1, L2, vec=False):
     fpol = weighted_flow_polytope(fmdr, vec)
     ehr = fpol.ehrhart_polynomial()
     return ehr(1)
+
+def rnvolume(L1, L2, vec=False):
+    if not vec:
+        vec = tuple([1] + [0]*(sum(L1)-2))
+    fmdr = flow_meander(L1, L2)
+    fpol = weighted_flow_polytope(fmdr, vec)
+    ehr = fpol.ehrhart_polynomial()
+    return ehr.lc() * factorial(ehr.degree())
 
 def induced_paths_BU(L1, L2):
     blk = L1[0]
@@ -470,18 +483,15 @@ def fm_datadict(L1, L2, vec):
 # new_ehr = new_pol.ehrhart_polynomial()
 # print(ehr(1), new_ehr(1))
 
-comp1 = [6,1]
-comp2 = [2,2,3]
+comp1 = [8]
+comp2 = [4,2,2]
 
-mdr = flow_meander(comp1, comp2)
-draw_flow_meander(mdr, comp1, comp2)
-comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
-mdrR = flow_meander(comp1, comp2)
-draw_flow_meander(mdrR, comp1, comp2)
-
-# print(latpts(comp1, comp2))
+# mdr = flow_meander(comp1, comp2)
+# draw_flow_meander(mdr, comp1, comp2)
 # comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
-# print(latpts(comp1, comp2))
+# mdrR = flow_meander(comp1, comp2)
+# draw_flow_meander(mdrR, comp1, comp2)
 
-
-
+print(comp1, comp2, latpts(comp1, comp2))
+comp1, comp2 = wm.rot_contraction_up(comp1, comp2)
+print(comp1, comp2, latpts(comp1, comp2))
