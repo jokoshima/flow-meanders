@@ -14,8 +14,8 @@ def flip_down(c, d):
     if c[0] < d[0]:
         return (d,c)
     else:
-        print("Error occured in a flip move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a flip move on compositions", c, "and", d)
+        return ("ERROR", "In downward flip move on compositions" + str(c) + " and " + str(d))
 
 def component_elim_down(c, d):
     if c[0] == d[0]:
@@ -24,8 +24,8 @@ def component_elim_down(c, d):
         dd = d[1:]
         return (cc,dd,elimcomp)
     else:
-        print("Error occured in a component elimination move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a component elimination move on compositions", c, "and", d)
+        return ("ERROR", "In downward component elimination move on compositions" + str(c) + " and " + str(d))
 
 def block_elim_down(c, d):
     if c[0] == d[0]*2:
@@ -33,8 +33,8 @@ def block_elim_down(c, d):
         dd = d[1:]
         return (cc,dd)
     else:
-        print("Error occured in a block elimination move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a block elimination move on compositions", c, "and", d)
+        return ("ERROR", "In downward block elimination move on compositions" + str(c) + " and " + str(d))
 
 def rot_contraction_down(c, d):
     if d[0] < c[0] and c[0] < d[0]*2:
@@ -44,8 +44,8 @@ def rot_contraction_down(c, d):
         dd[0] = 2*d[0] - c[0]
         return (cc,dd)
     else:
-        print("Error occured in a rotational contraction move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a rotational contraction move on compositions", c, "and", d)
+        return ("ERROR", "In downward rotational contraction move on compositions" + str(c) + " and " + str(d))
 
 def pure_contraction_down(c, d):
     if c[0] > d[0]*2:
@@ -54,15 +54,15 @@ def pure_contraction_down(c, d):
         dd = d[1:]
         return (cc,dd)
     else:
-        print("Error occured in a pure contraction move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a pure contraction move on compositions", c, "and", d)
+        return ("ERROR", "In downward pure contraction move on compositions" + str(c) + " and " + str(d))
 
 def flip_up(c, d):
     if c[0] > d[0]: 
         return (d,c)
     else:
-        print("Error occured in a flip move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a flip move on compositions", c, "and", d)
+        return ("ERROR", "In upward flip move on compositions" + str(c) + " and " + str(d))
 
 def component_elim_up(c, d, e):
     return ([e] + c, [e] + d)
@@ -74,8 +74,8 @@ def block_elim_up(c, d):
         cc[0] *= 2
         return (cc,dd)
     else:
-        print("Error occured in a block elimination move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a block elimination move on compositions", c, "and", d)
+        return ("ERROR", "In upward block elimination move on compositions" + str(c) + " and " + str(d))
 
 def rot_contraction_up(c, d):
     if c[0] > d[0]:
@@ -85,8 +85,8 @@ def rot_contraction_up(c, d):
         dd[0] = c[0]
         return (cc,dd)
     else:
-        print("Error occured in a rotational contraction move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a rotational contraction move on compositions", c, "and", d)
+        return ("ERROR", "In upward rotational contraction move on compositions" + str(c) + " and " + str(d))
 
 def pure_contraction_up(c, d):
     if len(c) >= 2:
@@ -95,8 +95,8 @@ def pure_contraction_up(c, d):
         dd = [c[1]] + d
         return (cc,dd)
     else:
-        print("Error occured in a pure contraction move on compositions", c, "and", d)
-        return ("ERROR", "ERROR")
+        #print("Error occured in a pure contraction move on compositions", c, "and", d)
+        return ("ERROR", "In upward pure contraction move on compositions" + str(c) + " and " + str(d))
 
 """
 Given a pair of compositions and a set of winding down moves,

@@ -369,13 +369,13 @@ Works the same as running latpts and rnvolume back-to-back.
 Written for optimization, since we only generate the polytope once.
 Temporary - can be deleted after generating the needed datasets.
 """
-def latpts_and_rnvolume(L1, L2, vec=False):
+def dimension_latpts_rnvolume(L1, L2, vec=False):
     if not vec:
         vec = tuple([1] + [0]*(sum(L1)-2))
     fmdr = flow_meander(L1, L2)
     fpol = weighted_flow_polytope(fmdr, vec)
     ehr = fpol.ehrhart_polynomial()
-    return [ehr(1), ehr.lc() * factorial(ehr.degree())]
+    return [ehr.degree(), ehr(1), ehr.lc() * factorial(ehr.degree())]
 
 def induced_paths_BU(L1, L2):
     blk = L1[0]

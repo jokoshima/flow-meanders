@@ -119,6 +119,37 @@ def get_matches(csvfpath, param1, param2):
                 print(row["top_comp"], "//", row["bottom_comp"], "\n", param1, row[param1], "\n", param2, row[param2], "\n", file=out)
     out.close()
 
+def get_comps_for_mode(mode, low, high=False):
+    if not high:
+        high = low
+
+    pairs = []
+    for n in range(low, high+1):
+        comps = [list(c) for c in Compositions(n)]
+        if mode == "all":
+            pairs = pairs + list(Combinations(comps, 2))
+            pairs = pairs + [[comp, comp] for comp in comps]
+        elif mode == "ones":
+            pairs = [[comp, [1]*n] for comp in comps]
+        elif mode == "n":
+            pairs = [[comp, [n]] for comp in comps]
+    return pairs
+
+def winding_move_abbrev(comp1, comp2, t, part=False):
+    comp3 = 0
+    comp4 = 0
+    if t == 'F':
+        comp3, comp4 = wm.flip_up(comp1, comp2)
+    if t == 'C' and part:
+        comp3, comp4 = wm.component_elim_up(comp1, comp2, part)
+    if t == 'B':
+        comp3, comp4 = wm.block_elim_up(comp1, comp2)
+    if t == 'R':
+        comp3, comp4 = wm.rot_contraction_up(comp1, comp2)
+    if t == 'P':
+        comp3, comp4 = wm.pure_contraction_up(comp1, comp2)
+    return comp3, comp4
+
 """
 Returns all possible values of some param over 
 all meander with compositions of weight n.
@@ -132,14 +163,7 @@ Modes:
 """
 def get_param_scope(param, n, vec=False, mode="all", verbose=False, progbar=1000):
     counter = 0
-    pairs = []
-    comps = [list(c) for c in Compositions(n)]
-    if mode == "all":
-        pairs = list(Combinations(comps, 2)) + [[comp, comp] for comp in comps]
-    elif mode == "ones":
-        pairs = [[comp, [1]*n] for comp in comps]
-    elif mode == "n":
-        pairs = [[comp, [n]] for comp in comps]
+    pairs = get_comps_for_mode(mode, n)
     total_pairs = len(pairs)
 
     scope = dict()
@@ -175,11 +199,99 @@ def get_param_scopes(param, low, high, vecs, mode="all", verbose=False, progbar=
         scopes[n] = get_param_scope(param, n, vecs, mode, verbose, progbar)
     return scopes
 
-for param in ["latpts", "rnvolume", "covolume"]:
-    scope = get_param_scope(param, 6, verbose=True)
-    keys = list(scope.keys())
-    keys.sort()
-    print(param, keys)
+################################################################################################
+
+low = 2
+high = 12
+params = ["No.", "M_top_comp", "M_bot_comp", "M_dim", "M_latpts", "M_rnvol", "M_covol", 
+"T1", "M^T1_top_comp", "M^T1_bot_comp", "M^T1_dim", "M^T1_latpts", "M^T1_rnvol", "M^T1_covol", 
+"T2", "M^T2_top_comp", "M^T2_bot_comp", "M^T2_dim", "M^T2_latpts", "M^T2_rnvol", "M^T2_covol"]
+moves = ["B", "R", "P"]
+modes = ["all", "ones", "n"]
+counter = 1
+progbar = 1000
+vecs = [tuple([1] + [0]*(i-2)) for i in range(low, high+1)]
+ledger = dict()
+
+for md in modes:
+    pairs = get_comps_for_mode(md, low, high)
+    total_pairs = len(pairs)
+    for mv in moves:
+        with open("Mode=" + md + ",Move=", mv + ",Range=" + str(low) + "-" + str(high) + ".csv", 'w') as csvf:
+            writer = csv.DictWriter(csvf, fieldnames=params, delimiter=";")
+            writer.writeheader()
+            for n in range(low, high+1):
+                vec = vecs[n-low]
+                for pair in pairs:
+                    alldata = {par:0 for par in params}
+                    tops = [0,0,0]
+                    bots = [0,0,0]
+                    tops[0], bots[0] = pair[0], pair[1]
+                    tops[1], bots[1] = winding_move_abbrev(tops[0],bots[0],mv)
+                    tops[2], bots[2] = winding_move_abbrev(bots[0],tops[0],mv)
+                    move1 = mv
+                    move2 = 'F' + mv
+                    if tops[1] == "ERROR":
+                        if tops[2] == "ERROR":
+                            tops[1] = False
+                            bots[1] = False
+                            tops[2] = False
+                            bots[2] = False
+                            move1 = 'N'
+                            move2 = 'N'
+                        else:
+                            tops[1] = tops[2]
+                            bots[1] = bots[2]
+                            tops[2], bots[2] = winding_move_abbrev(tops[1], bots[1])
+                            move1 = 'F' + mv
+                            move2 = 'F' + mv + mv
+                    if tops[2] == "ERROR":
+                        tops[2], bots[2] = winding_move_abbrev(tops[1], bots[1], mv)
+                        move2 = mv + mv
+                    
+                    if tops[2] and sum(tops[2]) > 20:
+                        tops[2] = False
+                        bots[2] = False
+                        move2 = 'N'
+
+                    alldata_keytags = ["M", "M^T1", "M^T2"]
+                    for t in range(3):
+                        pairkey = ",".join([str(i) for i in tops[t]]) + " // " + ",".join([str(i) for i in bots[t]])
+                        data = {par:0 for par in params[1:7]}
+                        if pairkey in ledger.keys():
+                            data = ledger[pairkey]
+                        elif not tops[i]:
+                            for k in data.keys():
+                                data[k] = "Not possible or size too large"
+                        else:
+                            data["M_top_comp"] = tops[t]
+                            data["M_bot_comp"] = bots[t]
+                            datapts = fm.dimension_latpts_rnvolume(tops[t], bots[t], vec)
+                            datapts.append(fm.covolume(tops[t], bots[t], root=False))
+                            data["M_dim"] = datapts[0]
+                            data["M_latpts"] = datapts[1]
+                            data["M_rnvol"] = datapts[2]
+                            data["M_covol"] = datapts[3]
+                            ledger[pairkey] = data
+                        for k in data.keys():
+                            newk = k.replace('M', alldata_keytags[t])
+                            alldata[newk] = data[k]
+                        
+                    all_data["No."] = counter 
+                    all_data["T1"] = move1
+                    all_data["T2"] = move2
+                    counter += 1
+                    writer.writerow(alldata)
+                    if counter % progbar == 0:
+                        print(counter, "/", total_pairs, "done")
+
+################################################################################################
+
+# for param in ["latpts", "rnvolume", "covolume"]:
+#     scope = get_param_scope(param, 6, verbose=True)
+#     keys = list(scope.keys())
+#     keys.sort()
+#     print(param, keys)
 # for k in keys:
 #     print(k)
 #     print(*scope[k], sep="\n")
