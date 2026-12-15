@@ -10,6 +10,12 @@ if "flow_meanders.sage.py" in os.listdir():
         os.remove("fm.py")
     os.rename("flow_meanders.sage.py", "fm.py")
 import fm
+ 
+if "winding_moves.sage.py" in os.listdir():
+    if "wm.py" in os.listdir():
+        os.remove("wm.py")
+    os.rename("winding_moves.sage.py", "wm.py")
+import wm
 
 def params_global():
     params_global = ["No.", "type", "top_comp", "bottom_comp", "num_pieces", "cycles", "paths", "points", "index", "signature",
@@ -217,7 +223,7 @@ for md in modes:
     pairs = get_comps_for_mode(md, low, high)
     total_pairs = len(pairs)
     for mv in moves:
-        with open("Mode=" + md + ",Move=", mv + ",Range=" + str(low) + "-" + str(high) + ".csv", 'w') as csvf:
+        with open("Mode=" + md + ",Move=" + mv + ",Range=" + str(low) + "-" + str(high) + ".csv", 'w') as csvf:
             writer = csv.DictWriter(csvf, fieldnames=params, delimiter=";")
             writer.writeheader()
             for n in range(low, high+1):
@@ -260,13 +266,13 @@ for md in modes:
                         data = {par:0 for par in params[1:7]}
                         if pairkey in ledger.keys():
                             data = ledger[pairkey]
-                        elif not tops[i]:
+                        elif not tops[t]:
                             for k in data.keys():
                                 data[k] = "Not possible or size too large"
                         else:
                             data["M_top_comp"] = tops[t]
                             data["M_bot_comp"] = bots[t]
-                            datapts = fm.dimension_latpts_rnvolume(tops[t], bots[t], vec)
+                            datapts = fm.dimension_latpts_rnvolume(tops[t], bots[t])
                             datapts.append(fm.covolume(tops[t], bots[t], root=False))
                             data["M_dim"] = datapts[0]
                             data["M_latpts"] = datapts[1]
@@ -277,13 +283,13 @@ for md in modes:
                             newk = k.replace('M', alldata_keytags[t])
                             alldata[newk] = data[k]
                         
-                    all_data["No."] = counter 
-                    all_data["T1"] = move1
-                    all_data["T2"] = move2
+                    alldata["No."] = counter 
+                    alldata["T1"] = move1
+                    alldata["T2"] = move2
                     counter += 1
                     writer.writerow(alldata)
                     if counter % progbar == 0:
-                        print(counter, "/", total_pairs, "done")
+                        print(md+'-'+mv+',', counter, "/", total_pairs, "done")
 
 ################################################################################################
 
