@@ -496,19 +496,19 @@ def fm_datadict(L1, L2, vec):
 # new_ehr = new_pol.ehrhart_polynomial()
 # print(ehr(1), new_ehr(1))
 
-from datetime import datetime
+# from datetime import datetime
 
-comp1 = [22]
-comp2 = [10,3,4,5]
-vec = tuple([1] + [0]*20)
+# comp1 = [22]
+# comp2 = [10,3,4,5]
+# vec = tuple([1] + [0]*20)
 
-print(datetime.now())
-print("Lattice points:", latpts(comp1, comp2, vec))
-print(datetime.now())
-print("Relative normalized volume:", rnvolume(comp1, comp2, vec))
-print(datetime.now())
-print("Covolume:", covolume(comp1, comp2, root=False))
-print(datetime.now())
+# print(datetime.now())
+# print("Lattice points:", latpts(comp1, comp2, vec))
+# print(datetime.now())
+# print("Relative normalized volume:", rnvolume(comp1, comp2, vec))
+# print(datetime.now())
+# print("Covolume:", covolume(comp1, comp2, root=False))
+# print(datetime.now())
 
 # mdr = flow_meander(comp1, comp2)
 # draw_flow_meander(mdr, comp1, comp2)

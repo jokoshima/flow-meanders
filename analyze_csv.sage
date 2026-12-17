@@ -208,7 +208,7 @@ def get_param_scopes(param, low, high, vecs, mode="all", verbose=False, progbar=
 ################################################################################################
 
 low = 2
-high = 12
+high = 10
 params = ["No.", "M_top_comp", "M_bot_comp", "M_dim", "M_latpts", "M_rnvol", "M_covol", 
 "T1", "M^T1_top_comp", "M^T1_bot_comp", "M^T1_dim", "M^T1_latpts", "M^T1_rnvol", "M^T1_covol", 
 "T2", "M^T2_top_comp", "M^T2_bot_comp", "M^T2_dim", "M^T2_latpts", "M^T2_rnvol", "M^T2_covol"]
@@ -218,78 +218,92 @@ counter = 1
 progbar = 1000
 vecs = [tuple([1] + [0]*(i-2)) for i in range(low, high+1)]
 ledger = dict()
+err = []
 
 for md in modes:
     pairs = get_comps_for_mode(md, low, high)
     total_pairs = len(pairs)
     for mv in moves:
-        with open("Mode=" + md + ",Move=" + mv + ",Range=" + str(low) + "-" + str(high) + ".csv", 'w') as csvf:
+        filename = "Mode=" + md + ",Move=" + mv + ",Range=" + str(low) + "-" + str(high) + ".csv"
+        if os.path.isfile("./" + filename):
+            print(filename, "already done, skipping")
+            continue
+        with open(filename, 'w') as csvf:
             writer = csv.DictWriter(csvf, fieldnames=params, delimiter=";")
             writer.writeheader()
-            for n in range(low, high+1):
-                vec = vecs[n-low]
-                for pair in pairs:
-                    alldata = {par:0 for par in params}
-                    tops = [0,0,0]
-                    bots = [0,0,0]
-                    tops[0], bots[0] = pair[0], pair[1]
-                    tops[1], bots[1] = winding_move_abbrev(tops[0],bots[0],mv)
-                    tops[2], bots[2] = winding_move_abbrev(bots[0],tops[0],mv)
-                    move1 = mv
-                    move2 = 'F' + mv
-                    if tops[1] == "ERROR":
-                        if tops[2] == "ERROR":
-                            tops[1] = False
-                            bots[1] = False
-                            tops[2] = False
-                            bots[2] = False
-                            move1 = 'N'
-                            move2 = 'N'
-                        else:
-                            tops[1] = tops[2]
-                            bots[1] = bots[2]
-                            tops[2], bots[2] = winding_move_abbrev(tops[1], bots[1])
-                            move1 = 'F' + mv
-                            move2 = 'F' + mv + mv
+            for pair in pairs:
+                alldata = {par:0 for par in params}
+                tops = [0,0,0]
+                bots = [0,0,0]
+                tops[0], bots[0] = pair[0], pair[1]
+                tops[1], bots[1] = winding_move_abbrev(tops[0],bots[0],mv)
+                tops[2], bots[2] = winding_move_abbrev(bots[0],tops[0],mv)
+                move1 = mv
+                move2 = 'F' + mv
+                if tops[1] == "ERROR":
                     if tops[2] == "ERROR":
-                        tops[2], bots[2] = winding_move_abbrev(tops[1], bots[1], mv)
-                        move2 = mv + mv
-                    
-                    if tops[2] and sum(tops[2]) > 20:
+                        tops[1] = False
+                        bots[1] = False
                         tops[2] = False
                         bots[2] = False
+                        move1 = 'N'
                         move2 = 'N'
+                    else:
+                        tops[1] = tops[2]
+                        bots[1] = bots[2]
+                        tops[2], bots[2] = winding_move_abbrev(tops[1], bots[1], mv)
+                        move1 = 'F' + mv
+                        move2 = 'F' + mv + mv
+                if tops[2] == "ERROR":
+                    tops[2], bots[2] = winding_move_abbrev(tops[1], bots[1], mv)
+                    move2 = mv + mv
+                
+                if tops[2] and tops[2] != "ERROR" and sum(tops[2]) > 20:
+                    tops[2] = False
+                    bots[2] = False
+                    move2 = 'N'
 
-                    alldata_keytags = ["M", "M^T1", "M^T2"]
-                    for t in range(3):
-                        pairkey = ",".join([str(i) for i in tops[t]]) + " // " + ",".join([str(i) for i in bots[t]])
-                        data = {par:0 for par in params[1:7]}
-                        if pairkey in ledger.keys():
-                            data = ledger[pairkey]
-                        elif not tops[t]:
-                            for k in data.keys():
-                                data[k] = "Not possible or size too large"
-                        else:
-                            data["M_top_comp"] = tops[t]
-                            data["M_bot_comp"] = bots[t]
-                            datapts = fm.dimension_latpts_rnvolume(tops[t], bots[t])
-                            datapts.append(fm.covolume(tops[t], bots[t], root=False))
-                            data["M_dim"] = datapts[0]
-                            data["M_latpts"] = datapts[1]
-                            data["M_rnvol"] = datapts[2]
-                            data["M_covol"] = datapts[3]
-                            ledger[pairkey] = data
+                alldata_keytags = ["M", "M^T1", "M^T2"]
+                for t in range(3):
+                    if not tops[t]:
                         for k in data.keys():
                             newk = k.replace('M', alldata_keytags[t])
-                            alldata[newk] = data[k]
-                        
-                    alldata["No."] = counter 
-                    alldata["T1"] = move1
-                    alldata["T2"] = move2
-                    counter += 1
-                    writer.writerow(alldata)
-                    if counter % progbar == 0:
-                        print(md+'-'+mv+',', counter, "/", total_pairs, "done")
+                            alldata[newk] = "Not possible or size too large"
+                        continue
+
+                    pairkey = ",".join([str(i) for i in tops[t]]) + " // " + ",".join([str(i) for i in bots[t]])
+                    data = {par:0 for par in params[1:7]}
+                    if pairkey in ledger.keys():
+                        data = ledger[pairkey]
+                    else:
+                        data["M_top_comp"] = tops[t]
+                        data["M_bot_comp"] = bots[t]
+                        try:
+                            datapts = fm.dimension_latpts_rnvolume(tops[t], bots[t])
+                            datapts.append(fm.covolume(tops[t], bots[t], root=False))
+                        except Exception as e:
+                            datapts = ["CODE ERROR"]*4
+                            err.append([md, mv, tops[0], bots[0]])
+                        data["M_dim"] = datapts[0]
+                        data["M_latpts"] = datapts[1]
+                        data["M_rnvol"] = datapts[2]
+                        data["M_covol"] = datapts[3]
+                        ledger[pairkey] = data
+                    for k in data.keys():
+                        newk = k.replace('M', alldata_keytags[t])
+                        alldata[newk] = data[k]
+                    
+                alldata["No."] = counter 
+                alldata["T1"] = move1
+                alldata["T2"] = move2
+                counter += 1
+                writer.writerow(alldata)
+                if counter % progbar == 0:
+                    print(md+'-'+mv+',', counter, "/", total_pairs, "done, current=", pair)
+
+with open("./bugs.txt", "a") as f:
+    for fail in err:
+        f.write(str(fail))
 
 ################################################################################################
 
